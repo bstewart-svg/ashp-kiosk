@@ -20,8 +20,8 @@ html,body{height:100%;background:#05080d;overflow:hidden;-webkit-tap-highlight-c
 /* Chapter strip: the only text on screen. Scrim keeps it legible over bright footage. */
 #scrim{position:absolute;left:0;right:0;top:0;height:220px;z-index:3;pointer-events:none;
   background:linear-gradient(180deg,rgba(5,8,13,.72) 0%,rgba(5,8,13,.42) 55%,rgba(5,8,13,0) 100%)}
-#chapters{position:absolute;left:56px;right:56px;top:0;z-index:4;display:grid;grid-template-columns:repeat(14,1fr);column-gap:12px}
-#chapters button{all:unset;display:block;padding:38px 0 34px;cursor:pointer;color:rgba(255,255,255,.62);
+#chapters{position:absolute;left:56px;right:56px;top:0;z-index:4;display:flex;justify-content:space-between;column-gap:14px}
+#chapters button{all:unset;display:block;flex:0 0 auto;padding:38px 0 34px;cursor:pointer;color:rgba(255,255,255,.62);
   font:500 13px/1.35 'IBM Plex Mono',monospace;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:color .4s}
 #chapters button .t{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.26);margin-bottom:14px;overflow:hidden}
 #chapters button .t b{display:block;height:100%;width:0;background:#ffd255}
