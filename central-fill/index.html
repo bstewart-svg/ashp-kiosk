@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Central Fill Video</title>
+<style>
+@font-face{font-family:'IBM Plex Mono';src:url(../fonts/IBMPlexMono-500.woff2) format('woff2');font-weight:500;font-display:block}
+@font-face{font-family:'IBM Plex Mono';src:url(../fonts/IBMPlexMono-600.woff2) format('woff2');font-weight:600 700;font-display:block}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05080d;overflow:hidden;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;cursor:default}
+#vp{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;overflow:hidden;background:#101e33}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#101e33;z-index:1}
+#stage video.front{z-index:2}
+
+/* Chapter strip: the only text on screen. Scrim keeps it legible over bright footage. */
+#scrim{position:absolute;left:0;right:0;top:0;height:220px;z-index:3;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,8,13,.72) 0%,rgba(5,8,13,.42) 55%,rgba(5,8,13,0) 100%)}
+#chapters{position:absolute;left:56px;right:56px;top:0;z-index:4;display:grid;grid-template-columns:repeat(14,1fr);column-gap:12px}
+#chapters button{all:unset;display:block;padding:38px 0 34px;cursor:pointer;color:rgba(255,255,255,.62);
+  font:500 13px/1.35 'IBM Plex Mono',monospace;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:color .4s}
+#chapters button .t{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.26);margin-bottom:14px;overflow:hidden}
+#chapters button .t b{display:block;height:100%;width:0;background:#ffd255}
+#chapters button .n{display:block;font-weight:600;margin-bottom:2px}
+#chapters button.on{color:#fff}
+#chapters button.on .n{color:#ffd255}
+#chapters button.done .t b{width:100%;background:rgba(255,255,255,.5)}
+
+#cache{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font:600 13px/1 'IBM Plex Mono',monospace;
+  letter-spacing:.08em;color:#fff;background:#8a5a00;padding:10px 16px;border-radius:8px;z-index:9;display:none}
+#cache.ok{background:#1b6b3a}
+</style></head>
+<body>
+<div id="vp"><div id="stage">
+  <video id="va" muted playsinline preload="auto" disablepictureinpicture></video>
+  <video id="vb" muted playsinline preload="auto" disablepictureinpicture></video>
+  <div id="scrim"></div>
+  <nav id="chapters" aria-label="Stations"></nav>
+</div></div>
+<div id="cache"></div>
+<script>
+(function(){
+  // Station 0 is the drone overview, then the 13 stations of the line in order.
+  // Clean picture from the RoboPharma line demo (v24): no titles, no VO, no audio.
+  var CHAPTERS = [
+    'Overview', 'Vial Feeder', 'Conveyance', 'HV Wall', 'MV Automation', 'Manual Fill', 'Imaging',
+    'Verification', 'Exception', 'Cap and Seal', 'Unit-of-Use', 'Collation', 'Packaging', 'Sortation'
+  ];
+  function pad(i){ return (i < 10 ? '0' : '') + i; }
+  function src(i){ return 'video/ch-' + pad(i) + '.mp4'; }
+  function poster(i){ return 'video/poster-' + pad(i) + '.jpg'; }
+  var ASSETS = ['./', './index.html', '../fonts/IBMPlexMono-500.woff2', '../fonts/IBMPlexMono-600.woff2'];
+  CHAPTERS.forEach(function(_, i){ ASSETS.push(src(i), poster(i)); });
+
+  var stage = document.getElementById('stage');
+  function fit(){ var s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'scale(' + s + ')'; }
+  addEventListener('resize', fit); fit();
+
+  // Chapter strip
+  var nav = document.getElementById('chapters'), btns = [];
+  CHAPTERS.forEach(function(name, i){
+    var b = document.createElement('button');
+    b.innerHTML = '<span class="t"><b></b></span><span class="n">' + pad(i) + '</span><span class="l"></span>';
+    b.querySelector('.l').textContent = name;
+    b.addEventListener('click', function(){ go(i); });
+    nav.appendChild(b); btns.push(b);
+  });
+
+  // Two stacked videos: the front one plays; the back one holds the next chapter, loaded and
+  // paused on its first frame, so the hand-off at the end of a chapter shows no black frame.
+  var front = document.getElementById('va'), back = document.getElementById('vb'), cur = 0;
+  function load(v, i){ v.dataset.ch = i; v.poster = poster(i); v.src = src(i); v.load(); }
+  function playSafe(v){ var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+  function mark(i){
+    btns.forEach(function(b, k){ b.classList.toggle('on', k === i); b.classList.remove('done'); b.querySelector('.t b').style.width = '0'; });
+  }
+  function swap(){
+    var t = front; front = back; back = t;
+    front.classList.add('front'); back.classList.remove('front');
+  }
+  function next(i){ return (i + 1) % CHAPTERS.length; }
+
+  // Roll on to the next chapter when one ends; after Sortation, back to Overview.
+  function advance(){
+    cur = next(cur);
+    if (+back.dataset.ch !== cur) load(back, cur);
+    swap(); back.pause();
+    try { front.currentTime = 0; } catch (e) {}
+    playSafe(front); mark(cur);
+    load(back, next(cur));
+  }
+  // Tapping a chapter jumps there and keeps rolling from it.
+  function go(i){
+    if (i === cur) { try { front.currentTime = 0; } catch (e) {} playSafe(front); mark(cur); return; }
+    cur = i;
+    if (+back.dataset.ch === i) { swap(); back.pause(); try { front.currentTime = 0; } catch (e) {} }
+    else { load(front, i); }
+    playSafe(front); mark(cur);
+    load(back, next(cur));
+  }
+  [front, back].forEach(function(v){
+    v.addEventListener('ended', function(){ if (v === front) advance(); });
+    // A chapter that fails to load or stalls must not stop the loop.
+    v.addEventListener('error', function(){ if (v === front) setTimeout(advance, 800); });
+  });
+  var stallT = 0, lastT = -1;
+  setInterval(function(){
+    if (front.paused || front.ended) { playSafe(front); return; }
+    if (front.currentTime === lastT) { if (++stallT >= 8) { stallT = 0; advance(); } } else stallT = 0;
+    lastT = front.currentTime;
+  }, 1000);
+
+  // Progress fill on the active chapter
+  (function tick(){
+    var d = front.duration, b = btns[cur] && btns[cur].querySelector('.t b');
+    if (b && d > 0) b.style.width = Math.min(100, front.currentTime / d * 100) + '%';
+    requestAnimationFrame(tick);
+  })();
+
+  // Start
+  front.classList.add('front');
+  load(front, 0); load(back, 1); mark(0); playSafe(front);
+
+  // Offline cache (same setup as the other ASHP decks: open once with ?cache while online)
+  var badge = document.getElementById('cache'), showBadge = /[?&]cache/.test(location.search);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(reg){
+      var urls = ASSETS.map(function(u){ return new URL(u, location.href).href; });
+      (reg.active || navigator.serviceWorker.controller).postMessage({type: 'PRECACHE', urls: urls});
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener('message', function(e){
+      var m = e.data || {}; if (m.type !== 'PRECACHE_PROGRESS' || !showBadge) return;
+      badge.style.display = 'block';
+      if (m.finished && m.done === m.total) { badge.textContent = 'CACHED — RUNS OFFLINE (' + m.total + ' FILES)'; badge.className = 'ok'; }
+      else badge.textContent = 'CACHING ' + m.done + ' / ' + m.total;
+    });
+  }
+})();
+</script>
+</body></html>

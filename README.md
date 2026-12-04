@@ -2,7 +2,7 @@
 
 ## → **https://bstewart-svg.github.io/ashp-kiosk/**
 
-HTML versions of Riley Moody's five ASHP Midyear 2026 kiosk decks. Each deck has its own URL
+HTML versions of Riley Moody's five ASHP Midyear 2026 kiosk decks, plus the Central Fill Video. Each deck has its own URL
 and its own offline cache, so every kiosk runs just the deck it's showing:
 
 | Deck | URL |
@@ -12,6 +12,7 @@ and its own offline cache, so every kiosk runs just the deck it's showing:
 | Home (9 slides) | https://bstewart-svg.github.io/ashp-kiosk/home/ |
 | Hospital (5 slides) | https://bstewart-svg.github.io/ashp-kiosk/hospital/ |
 | Retail (5 slides) | https://bstewart-svg.github.io/ashp-kiosk/retail/ |
+| Central Fill Video (14 chapters) | https://bstewart-svg.github.io/ashp-kiosk/central-fill/ |
 
 **Built in layers, not screenshots.** Every text box, shape, line, icon and photo from the
 PowerPoint is its own HTML/SVG element, positioned to the deck's exact coordinates on a
@@ -82,3 +83,22 @@ index.html          deck picker
 fonts/              Archivo, Funnel Sans, IBM Plex Mono, Barlow (woff2)
 tools/              converter and build scripts
 ```
+
+---
+
+## Central Fill Video
+
+`central-fill/` plays the RoboPharma central fill line as a silent, endless loop: Station 00
+Overview (the drone flyover), then the 13 stations in line order, rolling from one into the
+next and back to the overview after Sortation. The picture is the clean line demo (v24), with
+no titles, voice-over or audio.
+
+The chapter strip across the top is the only text. The playing station is lit, and its
+marker fills as it plays. Tap any station to jump there; it keeps rolling from that point.
+
+Each chapter is its own file (`central-fill/video/ch-00.mp4` to `ch-13.mp4`, H.264 1080p 25 fps,
+no audio, about 138 MB in all) with a poster frame. Two stacked players hand off between
+chapters, so there's no black frame at the joins. If a chapter fails or stalls, the loop
+skips to the next one. Set it up like the decks: open
+`https://bstewart-svg.github.io/ashp-kiosk/central-fill/?cache` once while online. The service worker answers the
+players' byte-range requests from the cache, so it plays and seeks offline.
