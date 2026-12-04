@@ -90,7 +90,7 @@ tools/              converter and build scripts
 
 `central-fill/` plays the RoboPharma central fill line as a silent, endless loop: Station 00
 Overview (the drone flyover), then the 13 stations in line order, rolling from one into the
-next and back to the overview after Sortation. The picture is the clean line demo (v24), with
+next and back to the overview after Sortation. The picture is the clean line demo (v32), with
 no titles, voice-over or audio.
 
 The chapter strip across the top is the only text. The playing station is lit, and its
