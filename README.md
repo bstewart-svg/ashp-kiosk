@@ -40,7 +40,7 @@ doesn't animate separately. Motion is turned off for devices set to reduce motio
 
 1. While online, open the deck's URL **once** with `?cache` on the end, for example
    `https://bstewart-svg.github.io/ashp-kiosk/home/?cache`.
-   A readout at the top turns green at `CACHED — RUNS OFFLINE (NN FILES)`.
+   A readout turns green at `CACHED — RUNS OFFLINE (NN FILES)`, then hides itself after 6 s (tap it to hide it sooner).
 2. From then on the deck runs with **no internet**. Whenever the kiosk is online again it
    picks up the latest version on its own. Use the URL without `?cache` for the show.
 3. Full screen:
