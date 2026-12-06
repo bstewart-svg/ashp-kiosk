@@ -126,7 +126,7 @@ html,body{height:100%;background:#05080d;overflow:hidden;-webkit-tap-highlight-c
   load(front, 0); load(back, 1); mark(0); playSafe(front);
 
   // Offline cache (same setup as the other ASHP decks: open once with ?cache while online)
-  var badge = document.getElementById('cache'), showBadge = /[?&]cache/.test(location.search);
+  var badge = document.getElementById('cache'); badge.addEventListener('pointerdown', function(e){ e.stopPropagation(); badge.style.display = 'none'; badge.dataset.done = '1'; }); var showBadge = /[?&]cache/.test(location.search);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(reg){
       var urls = ASSETS.map(function(u){ return new URL(u, location.href).href; });
@@ -134,8 +134,8 @@ html,body{height:100%;background:#05080d;overflow:hidden;-webkit-tap-highlight-c
     }).catch(function(){});
     navigator.serviceWorker.addEventListener('message', function(e){
       var m = e.data || {}; if (m.type !== 'PRECACHE_PROGRESS' || !showBadge) return;
-      badge.style.display = 'block';
-      if (m.finished && m.done === m.total) { badge.textContent = 'CACHED — RUNS OFFLINE (' + m.total + ' FILES)'; badge.className = 'ok'; }
+      if (badge.dataset.done) return; badge.style.display = 'block';
+      if (m.finished && m.done === m.total) { badge.textContent = 'CACHED — RUNS OFFLINE (' + m.total + ' FILES)'; badge.className = 'ok'; badge.dataset.done = '1'; setTimeout(function(){ badge.style.display = 'none'; }, 6000); }
       else badge.textContent = 'CACHING ' + m.done + ' / ' + m.total;
     });
   }
