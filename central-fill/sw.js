@@ -3,7 +3,7 @@
  * video / posters / fonts: cache first. CACHE is a hash of the media, so replaced clips are picked up.
  * Video players ask for byte ranges; a cached clip answers them with a 206 slice so seeking works offline.
  */
-var CACHE = 'ashp-central-fill-105f605faf';
+var CACHE = 'ashp-central-fill-217f66d049';
 self.addEventListener('install', function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(['./','./index.html']); }).catch(function(){}));
